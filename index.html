@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Запись на D&amp;D</title>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:40px 16px;background:radial-gradient(circle at 50% 0,#2f5548,#14271f 70%) fixed,#14271f;color:#1d2420;font:18px/1.5 Alegreya,Georgia,serif}
+main{max-width:600px;margin:auto;background:#eef0e6;padding:36px 32px;border:6px double #b8923f;box-shadow:0 24px 50px #0008}
+h1{margin:0;font-size:2.4rem;font-weight:900;line-height:1.1}
+p{margin:8px 0 24px}
+label{display:block;font-weight:700;margin-top:18px}
+input,select,textarea{width:100%;margin-top:4px;padding:10px;font:inherit;font-weight:400;background:#fff;border:0;border-bottom:2px solid #1d2420}
+textarea{resize:vertical;min-height:130px}
+.row{display:grid;grid-template-columns:150px 1fr;gap:12px}
+:focus-visible{outline:3px solid #b8923f;outline-offset:2px}
+button{display:block;width:104px;height:104px;margin:28px auto 0;border:0;border-radius:50%;background:#9b2335;color:#fff;font:700 18px Alegreya,Georgia,serif;cursor:pointer;box-shadow:inset 0 0 0 6px #7d1a2a,0 6px 14px #0005}
+button:active{transform:scale(.95)}
+button:disabled{opacity:.6;cursor:wait}
+#status{text-align:center;font-weight:700;margin:18px 0 0}
+.trap{position:absolute;left:-9999px}
+@media(max-width:480px){main{padding:24px 18px}.row{grid-template-columns:1fr;gap:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>Запись в партию</h1>
+<p>Расскажи мастеру, кто ты, и приложи лист персонажа.</p>
+<form id="form">
+<label>Как тебя зовут<input name="name" required maxlength="60"></label>
+<div class="row">
+<label>Где писать<select name="messenger"><option>Telegram</option><option>Discord</option></select></label>
+<label>Твой ник<input name="nick" required minlength="2" maxlength="40" placeholder="@nickname"></label>
+</div>
+<label>О себе<textarea name="about" required minlength="10" maxlength="2000" placeholder="Опыт игры, кого хочешь отыгрывать, когда свободен"></textarea></label>
+<label>Лист персонажа (PDF до 10 МБ)<input type="file" name="sheet" accept="application/pdf" required></label>
+<input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button>Записаться</button>
+<div id="status" role="status"></div>
+</form>
+</main>
+<script>
+const form = document.getElementById('form');
+const statusBox = document.getElementById('status');
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = form.querySelector('button');
+  if (form.sheet.files[0].size > 10 * 1024 * 1024) {
+    statusBox.textContent = 'Файл больше 10 МБ.';
+    return;
+  }
+  button.disabled = true;
+  statusBox.textContent = 'Отправляю…';
+  try {
+    const response = await fetch('/signup', {method: 'POST', body: new FormData(form)});
+    if (response.ok) {
+      form.reset();
+      statusBox.textContent = 'Заявка отправлена. Мастер тебе напишет.';
+    } else {
+      const data = await response.json();
+      statusBox.textContent = typeof data.detail === 'string' ? data.detail : 'Проверь поля формы.';
+    }
+  } catch {
+    statusBox.textContent = 'Нет связи с сервером. Попробуй ещё раз.';
+  }
+  button.disabled = false;
+});
+</script>
+</body>
+</html>
